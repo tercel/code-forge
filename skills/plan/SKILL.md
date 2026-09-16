@@ -162,7 +162,7 @@ After the input document path is known (after Step 3), remove it from `reference
 
 ---
 
-### Step 2: Prompt Mode — Delegate to spec-forge:feature
+### Step 2: Prompt Mode — Delegate to spec-forge
 
 **This step only runs when the input is NOT a file path (does NOT start with `@`).**
 
@@ -192,7 +192,9 @@ This guard prevents the common mistake of forgetting `@`, which causes the entir
 
 ---
 
-When a user provides a text prompt instead of a file path, code-forge:plan delegates feature spec creation to spec-forge:feature. This maintains the separation of concerns: spec-forge owns specification, code-forge owns implementation planning.
+When a user provides a text prompt instead of a file path, code-forge:plan delegates spec creation to spec-forge. This maintains the separation of concerns: spec-forge owns specification, code-forge owns implementation planning.
+
+> **A raw prompt carries no requirements behind it.** Planning straight from a sentence means implementing behavior nobody has specified — field rules, error handling, and permissions all get invented during implementation, and afterwards there is no document to settle whether the result is correct. The delegation below exists to produce that document first.
 
 #### 2.1 Generate Slug
 
@@ -206,15 +208,22 @@ Check if `{input_dir}/{slug}.md` already exists:
 - **Exists** → use it directly, skip to 2.4
 - **Does not exist** → continue to 2.3
 
-#### 2.3 Auto-Delegate to spec-forge:feature
+#### 2.3 Auto-Delegate to spec-forge
 
-Invoke `spec-forge:feature` to generate the feature spec:
+`docs/features/*.md` is produced by **`spec-forge:tech-design`** (its Step 7 emits one feature spec per component in §8.1, plus `overview.md` with the dependency graph and execution order). There is no standalone `spec-forge:feature` skill — it was folded into tech-design.
 
-Launch `Agent(subagent_type="general-purpose")`:
-- Sub-agent prompt: "Invoke the spec-forge:feature skill for '{slug}'. The user's requirement is: '{original prompt text}'. Use standalone mode — generate the feature spec at docs/features/{slug}.md based on this requirement description. Keep the Q&A minimal since the user already provided context in the prompt."
-- Wait for completion → verify `docs/features/{slug}.md` exists
+Use `AskUserQuestion` to pick the delegation depth:
 
-If spec-forge:feature is not available (skill not installed), fall back to generating a minimal feature document directly:
+- **Full chain — `/spec-forge {slug}`** (recommended when the work is more than a small, well-understood change): runs `[idea] → [decompose] → [prd] → srs → tech-design → review`, producing `docs/{slug}/srs.md` as the requirements contract before any design exists. Plans generated afterwards are traceable to `FR-*`/`NFR-*` IDs, and `code-forge:tdd` derives tests from the SRS acceptance criteria.
+- **Design only — `spec-forge:tech-design`** (faster, for a small change whose requirements are genuinely obvious): skips the requirements contract. The design's §3.5–§3.7 come from answers to clarifying questions rather than a specified requirement set, so nothing downstream can be traced to a requirement ID.
+
+For the design-only path, launch `Agent(subagent_type="general-purpose")`:
+- Sub-agent prompt: "Invoke the spec-forge:tech-design skill for '{slug}'. The user's requirement is: '{original prompt text}'. Standalone mode — no upstream SRS or PRD exists. Ask only the clarification questions whose answers materially change the design, and record every inference as an explicit stated assumption the user can correct. IMPORTANT: run Step 7 so feature specs are generated in docs/features/ along with overview.md."
+- Wait for completion → verify `docs/{slug}/tech-design.md` exists and that `docs/features/` gained specs with a matching `overview.md`
+
+> **Filename note:** tech-design names each feature spec after its **component slug** from §8.1, not after `{slug}`. A single-component design for `user-login-feature` may well emit `docs/features/auth-service.md`. Read `docs/features/overview.md` to learn which files were produced instead of assuming `docs/features/{slug}.md`.
+
+If spec-forge is not available (plugin not installed), fall back to generating a minimal feature document directly:
 
 ```markdown
 # {Feature Title}
@@ -229,13 +238,17 @@ If spec-forge:feature is not available (skill not installed), fall back to gener
 
 ## Notes
 
-- Generated from prompt by code-forge (spec-forge:feature not available)
-- Consider running `/spec-forge:feature {slug}` for a more detailed spec
+- Generated from prompt by code-forge (spec-forge not available)
+- This is a prompt transcript, not a specification: it has no requirement IDs, field rules, error handling, or acceptance criteria
+- Consider running `/spec-forge {slug}` for a requirements contract and design before implementing
 ```
 
 #### 2.4 Set File Path
 
-Set `{input_dir}/{slug}.md` as the current input document path (prefixed with `@`), then continue to Step 3.
+Set the input document path (prefixed with `@`), then continue to Step 3. Which path depends on how you got here:
+- **Existing spec found in 2.2**: use `@{input_dir}/{slug}.md` — the file you matched.
+- **Full chain or design-only delegation**: read `docs/features/overview.md` to find the generated specs and use `@docs/features/` as the input path — the whole directory, since one design usually yields several component specs.
+- **Fallback minimal document**: use `@{input_dir}/{slug}.md`.
 
 ---
 
@@ -729,7 +742,7 @@ Optionally synchronize tasks to Claude Code's Task system:
 
 ## Coordination with Other Skills
 
-- **With spec-forge:feature**: Generate feature spec first → `/code-forge:plan @docs/features/{feature}.md`
+- **With spec-forge**: Run `/spec-forge {feature}` for the requirements contract and design → `/code-forge:plan @docs/features/`
 - **With spec-forge tech-design**: Plan directly from tech-design → `/code-forge:plan @docs/{feature}/tech-design.md`
 - **With /brainstorming**: Brainstorm design first → generate feature spec → `/code-forge:plan @docs/features/{feature}.md`
 - **With /code-forge:impl**: After plan generated → `/code-forge:impl {feature}` to execute
@@ -750,7 +763,7 @@ Optionally synchronize tasks to Claude Code's Task system:
     ```
     docs/
     └── features/              # Input: feature specs (owned by spec-forge)
-        └── user-auth.md       # Generated by /spec-forge:feature or extracted from tech-design
+        └── user-auth.md       # Generated by /spec-forge:tech-design (Step 7)
 
     planning/                  # Output: implementation plans (owned by code-forge)
     ├── overview.md            # Project-level overview (auto-generated)

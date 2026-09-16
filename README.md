@@ -73,7 +73,7 @@ Analyzes a feature document (or text prompt) and generates an implementation pla
 
 **Directory mode:** Scans for `*.md` files and lets you pick one. Works with external paths.
 
-**Prompt mode:** Auto-delegates to `spec-forge:feature` to generate a feature spec, then plans from that.
+**Prompt mode:** Auto-delegates to spec-forge to produce a spec first, then plans from that. A raw prompt has no requirements behind it, so you are offered the full chain (`/spec-forge {slug}`, which writes a requirements contract at `docs/{slug}/srs.md` before any design) or design-only (`spec-forge:tech-design`) for small, well-understood changes.
 
 **Reference docs:** Configure `reference_docs.sources` in `.code-forge.json` to inject existing project documentation as context.
 
@@ -304,8 +304,8 @@ Ports a documentation-driven project to a new target language.
 ### Full Workflow: Spec → Plan → Implement → Review
 
 ```bash
-/spec-forge:feature user-auth                     # Generate feature spec
-/code-forge:plan @docs/features/user-auth.md      # Generate plan
+/spec-forge user-auth                             # Requirements contract + design + feature specs
+/code-forge:plan @docs/features/                  # Generate plan
 /code-forge:impl user-auth                        # Execute tasks (TDD)
 /code-forge:review user-auth                      # Review — blockers/criticals?
 /code-forge:fix --review                          #   Yes → batch-fix all issues
