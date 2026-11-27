@@ -369,9 +369,10 @@ Spawn an `Agent` tool call with:
 2. **Technical Requirements** — tech stack, frameworks, languages mentioned
 3. **Functional Scope** — 2-3 sentence summary of what needs to be implemented
 4. **Constraints** — performance, security, compatibility requirements
-5. **Testing Requirements** — testing strategy mentioned, or "not specified"
-6. **Key Components** — major modules/components to build (bulleted list)
-7. **Estimated Complexity** — low/medium/high with brief rationale
+5. **User-Facing Interaction Contracts** — if this feature has human-facing UI/CLI surfaces, list the everyday-user requirements carried from the spec (empty/loading/error/no-permission states, plain-language error copy with next actions, forgiving input/defaults, destructive-action undo/confirmation); otherwise `"none (headless / machine-only)"`
+6. **Testing Requirements** — testing strategy mentioned, or "not specified"
+7. **Key Components** — major modules/components to build (bulleted list)
+8. **Estimated Complexity** — low/medium/high with brief rationale
 
 **Main context retains:** Only the structured summary returned by the sub-agent (~1-2KB). The full document content stays in the sub-agent's context and is discarded.
 
@@ -460,22 +461,22 @@ Pass `reuse_report` into the Step 7 and Step 8 sub-agent prompts as a section ti
 
 ### Step 5: Ask for Additional Information
 
-If not clearly specified in the document, use a **single** `AskUserQuestion` combining up to 3 questions. Skip any question already answered by the document:
+If not clearly specified in the document, use a **single** `AskUserQuestion` combining up to 3 questions. Skip any question already answered by the document, and phrase each option in plain language with a clear default so non-technical stakeholders or first-time users do not have to guess engineering jargon:
 
 **Question 1: Technology Stack Confirmation**
-- "Use {extracted_tech} mentioned in document"
-- "Use existing project tech stack" — analyze project code, use existing frameworks
-- "Custom" — user specifies
+- "Use {extracted_tech} mentioned in document (Recommended)" — follow what the spec already chose
+- "Use existing project tech stack" — match what this codebase already uses
+- "Custom" — tell me what you prefer
 
 **Question 2: Testing Strategy**
-- "Strict TDD (Recommended)" — write tests first for each task
-- "Tests After" — implement first, write tests at end
-- "Minimal Testing" — test only core logic
+- "Strict TDD (Recommended)" — write automated tests before each piece of code so behavior is verified upfront
+- "Tests After" — build the feature first, then add automated tests at the end
+- "Minimal Testing" — cover only the core flow to move fastest
 
 **Question 3: Task Granularity**
-- "Fine-grained (5-10 tasks)" — each task 1-2 hours
-- "Medium-grained (3-5 tasks)" — each task half day
-- "Coarse-grained (2-3 tasks)" — each task 1-2 days
+- "Fine-grained (5-10 small tasks)" — smaller checkpoints, easier to review step by step (~1–2 hours each)
+- "Medium-grained (3-5 tasks, Recommended)" — balanced checkpoints (~half day each)
+- "Coarse-grained (2-3 larger tasks)" — fewer pauses, larger chunks (~1–2 days each)
 
 ### Step 6: Create Directory Structure
 
@@ -548,7 +549,7 @@ Spawn an `Agent` tool call with:
 - **Design Decisions** — **MANDATORY if the feature touches any high-impact surface** (database schema, public API contract, state machine, file format / wire protocol, cross-service dependency). For each such surface, add a `### High-Impact Decision Record: <surface name>` subsection containing one short paragraph per question from the High-Impact Change Checklist in `@../shared/design-first.md` (Necessity / Data characteristics / Volatility / Migration cost / External contract impact / Cheaper alternative). If the feature touches no high-impact surface, write a single line: `_No high-impact surfaces touched._`
 - **Task Breakdown** — dependency graph (mermaid `graph TD`) + task list with estimated time and dependencies
 - **Risks and Considerations** — identified technical challenges
-- **Acceptance Criteria** — checklist (tests pass, code review, docs, performance)
+- **Acceptance Criteria** — checklist (tests pass, code review, docs, performance; for human-facing features, carry forward `User-Facing Interaction Contracts` from Step 4 — empty/loading/error states, plain-language error copy, input forgiveness, and destructive-action undo/confirmation — into both `plan.md` and the relevant `tasks/*.md` Acceptance Criteria so they are tested and enforced)
 - **References** — related technical docs and examples
 
 **Task ID naming rules (critical):** Task IDs must be descriptive names **without numeric prefixes**. Use `setup`, `models`, `api` — **NOT** `01-setup`, `02-models`, `03-api`. Execution order is controlled by `overview.md` and `state.json`, not by filename ordering or numeric prefixes.
@@ -597,7 +598,7 @@ Spawn an `Agent` tool call with:
 - **Goal** — what this task accomplishes
 - **Files Involved** — files to create/modify
 - **Steps** — numbered, with code examples where helpful
-- **Acceptance Criteria** — checklist
+- **Acceptance Criteria** — checklist (for any task implementing human-facing UI/CLI behavior, carry forward the relevant `User-Facing Interaction Contracts` from `plan.md` — empty/loading/error states, plain-language error copy with no leaked internal codes/terms, input forgiveness, and destructive-action undo/confirmation — as explicit verifiable items in `Steps` and `Acceptance Criteria`)
 - **Dependencies** — depends on / required by
 - **Estimated Time**
 - **Design Decisions Reference** — if this task implements a high-impact surface change (schema, public API, state machine, file format, cross-service surface) covered by `plan.md` § Design Decisions, include a one-line pointer: `See plan.md § Design Decisions: <surface name> for the High-Impact Decision Record.` This lets the impl sub-agent locate the recorded decisions without re-asking. Omit this section for tasks with no high-impact surface.

@@ -108,7 +108,7 @@ Check items:
 - **Swallowed exceptions:** Catch blocks that silently ignore errors (empty catch, catch-and-log-only for critical ops)
 - **Over-broad catch:** Catching `Exception` / `Error` / `object` instead of specific types
 - **Error propagation:** Errors from downstream services/APIs properly surfaced or wrapped
-- **User-facing errors:** Error messages are user-friendly, no stack traces or internal details leaked
+- **User-facing errors:** For human-facing surfaces (`frontend` / `fullstack` / interactive UIs), error messages are written in plain everyday language with a concrete next step — no stack traces, raw error codes, internal state enum names, HTTP codes, or raw schema field names leaked to non-technical users, and recoverable errors preserve user-entered input. (For developer tools / CLI / SDK, check that errors name the exact flag/field and suggest a concrete fix; skip for pure internal/headless libraries.)
 - **Timeout handling:** Network calls, DB queries, external APIs have timeouts configured
 - **Retry logic:** Retries have backoff, jitter, and max-retry limits; not infinite retry loops
 - **Fallback / degradation:** Critical paths have fallback behavior when dependencies fail

@@ -49,3 +49,12 @@ Follow language ecosystem conventions for casing and style. The key rule is: **n
 - **Never** hardcode secrets, tokens, or API keys — use environment variables + secret manager
 - **Structured logging** for service code: include request context (request ID, trace ID, etc.) in log entries
 - **Frontend:** All dynamic content must be escaped / sanitized before rendering; use framework-native safe rendering
+
+#### User-Facing Interaction Standards (UI / CLI / Human-Visible Surfaces)
+
+When implementing components directly visible to human users (skip for pure headless libraries or machine-only APIs unless they produce user-shown copy):
+
+- **Plain-language errors with a next step:** Never surface raw error codes, stack traces, internal state enum names, HTTP status numbers, or database/schema field names to non-technical end users. Keep structured diagnostics in logs / API payloads, and render plain everyday language explaining what happened and what to do next. (For developer tools / CLI / SDK, state the exact flag/field and a concrete fix example.)
+- **Prevent and forgive before rejecting:** Use sensible defaults, pickers/constraints, and forgiving input normalization (e.g., trim accidental whitespace) instead of forcing strict syntax and throwing harsh validation errors; never clear the user's entered form data on a recoverable error.
+- **Cover everyday UI states:** Implement first-time/empty states (with one clear starting action), loading/waiting feedback (preventing duplicate submissions), recoverable error states, and clear no-permission guidance — not only the happy path.
+- **Protect destructive actions:** Irreversible or high-impact user actions (delete, cancel, overwrite, publish) must offer either Undo or a plain-language confirmation stating the concrete consequence.

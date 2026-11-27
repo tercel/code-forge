@@ -80,11 +80,11 @@ Using the Project Context Summary from Step 1:
 
 ### 1.5.2 Clarify with User
 
-Ask targeted questions based on the analysis:
+Ask targeted questions in plain, scenario-first language (matching the user's vocabulary — avoid raw engineering jargon unless the user already uses it):
 
-1. **Scope**: "Based on your request '{prompt}', I plan to: {description of what will be built}. Is this correct? Anything to add or remove?"
-2. **Integration**: "This will touch {list of affected modules}. Should it integrate with {existing patterns} or use a different approach?"
-3. **Constraints**: "Any specific requirements? (e.g., file size limits, supported formats, auth requirements, performance targets)"
+1. **Scope & User Experience**: "Based on your request '{prompt}', here is what a user will be able to do: {plain description of user flow, including what happens on first use / empty state and when something goes wrong}. Is this right? Anything to add or remove?"
+2. **Integration**: "This will connect with {list of affected areas}. Should it follow the existing behavior in {existing patterns}, or work differently?"
+3. **Constraints**: "Any specific limits or expectations? (e.g., file size, who is allowed to use it, speed expectations, or whether destructive actions need an undo/confirmation)"
 
 ### 1.5.3 Generate Lightweight Feature Spec
 
@@ -103,6 +103,12 @@ Based on the prompt + code analysis + user answers, generate a lightweight featu
 ### Out of Scope
 - {bullet list of what will NOT be built}
 
+## User Interaction (include for any human-facing UI / CLI feature; omit for headless/internal modules)
+- **User flow**: {step-by-step path in everyday language}
+- **First-time / Empty & Loading states**: {what a new user sees with no data, and feedback while waiting}
+- **Error & Recovery copy**: {plain-language message + next step; preserve entered input; no raw internal codes/jargon shown to non-technical users}
+- **Input forgiveness / Safety**: {defaults, auto-trimming/pickers, undo or plain confirmation for destructive actions}
+
 ## Affected Modules
 - {module} — {how it's affected}
 
@@ -113,7 +119,7 @@ Based on the prompt + code analysis + user answers, generate a lightweight featu
 {brief description of how to implement, based on existing architecture}
 
 ## Acceptance Criteria
-- {criteria derived from prompt + user answers}
+- {criteria derived from prompt + user answers, including empty/error/plain-language interaction checks for human-facing features}
 ```
 
 Write to `docs/features/{feature-slug}.md`. This becomes the feature spec for subsequent steps.
